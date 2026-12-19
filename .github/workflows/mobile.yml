@@ -34,8 +34,11 @@ jobs:
           if [ "$STATUS" != "0" ]; then
             # single bundled annotation (GitHub caps per-step annotations at 10)
             {
-              echo "flutter analyze failed (exit $STATUS). First diagnostics:"
-              head -c 7000 "$RUNNER_TEMP/analyze.log"
+              echo "flutter analyze failed (exit $STATUS)."
+              echo "-- error/warning lines --"
+              grep -E "error •|warning •" "$RUNNER_TEMP/analyze.log" | head -50
+              echo "-- log tail --"
+              tail -30 "$RUNNER_TEMP/analyze.log"
             } > "$RUNNER_TEMP/analyze.err"
             echo "::error title=flutter analyze failed::$(cat "$RUNNER_TEMP/analyze.err" | tr '\n' ' ' | head -c 7000)"
           fi
