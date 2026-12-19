@@ -190,15 +190,15 @@ class Exercise extends Equatable {
     return Exercise.fromJson({
       ...json,
       'id': json['exercise_id'] ?? json['id'],
-      'exercise_muscles': [
+      'exercise_muscles': <dynamic>[
         {
           'role': json['role'] ?? 'primary',
           'side': 'both',
           'muscles': {'id': '', 'slug': '', 'name': ''},
         },
       ],
-      'exercise_equipment': const [],
-      'exercise_tutorials': const [],
+      'exercise_equipment': const <dynamic>[],
+      'exercise_tutorials': const <dynamic>[],
     });
   }
 

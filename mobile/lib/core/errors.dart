@@ -50,7 +50,10 @@ class NotFoundException extends AppException {
 
 /// Unexpected failure — logged to Crashlytics, generic message to the user.
 class UnexpectedException extends AppException {
-  const UnexpectedException([super.message = 'Something went wrong. Please try again.', super.cause]);
+  const UnexpectedException([
+    String message = 'Something went wrong. Please try again.',
+    Object? cause,
+  ]) : super(message, cause: cause);
 }
 
 /// Maps low-level exceptions to [AppException] at repository boundaries.
