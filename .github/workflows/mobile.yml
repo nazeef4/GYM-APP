@@ -51,9 +51,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$STATUS" != "0" ]; then
-            grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile|Exception|Test failed|test description was|Which:|warnIfMissed|was found to be offscreen" "$RUNNER_TEMP/test.log" | head -200 > "$RUNNER_TEMP/test.err"
+            grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile|Exception|Test failed|test description was|Which:|warnIfMissed|Warning: A call to|EXCEPTION CAUGHT|The following|thrown:" "$RUNNER_TEMP/test.log" | head -250 > "$RUNNER_TEMP/test.err"
             echo "-- tail --" >> "$RUNNER_TEMP/test.err"
-            tail -30 "$RUNNER_TEMP/test.log" >> "$RUNNER_TEMP/test.err"
+            tail -160 "$RUNNER_TEMP/test.log" >> "$RUNNER_TEMP/test.err"
             python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=flutter test failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/test.err"
           fi
           exit $STATUS
