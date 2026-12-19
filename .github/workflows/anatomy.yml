@@ -1,0 +1,35 @@
+name: anatomy-3d (bridge engine)
+
+on:
+  push:
+    paths: ['anatomy-3d/**', 'tools/sync-web.sh', '.github/workflows/anatomy.yml']
+  pull_request:
+    paths: ['anatomy-3d/**', 'tools/sync-web.sh', '.github/workflows/anatomy.yml']
+
+jobs:
+  anatomy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: anatomy-3d/package-lock.json
+      - name: Install
+        working-directory: anatomy-3d
+        run: npm ci
+      - name: Type-check
+        working-directory: anatomy-3d
+        run: npx tsc --noEmit
+      - name: Unit tests (bridge contract, player, parity)
+        working-directory: anatomy-3d
+        run: npm test
+      - name: Build
+        working-directory: anatomy-3d
+        run: npm run build
+      - name: Verify Flutter asset bundle is in sync
+        run: |
+          bash tools/sync-web.sh
+          git diff --exit-code mobile/assets/web/anatomy \
+            || (echo "::error::anatomy-3d changed but mobile/assets/web/anatomy is stale — run tools/sync-web.sh and commit" && exit 1)

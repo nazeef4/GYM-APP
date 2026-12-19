@@ -1,0 +1,12 @@
+{
+  "name": "flexanatomy-db-tests",
+  "private": true,
+  "type": "module",
+  "description": "Executes supabase migrations + seed + RLS/RPC tests against real PostgreSQL (PGlite)",
+  "scripts": {
+    "test": "node run.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17"
+  }
+}
