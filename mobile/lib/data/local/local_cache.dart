@@ -74,12 +74,12 @@ class LocalCache {
   Future<void> removeFavorite(String userId, String entityType, String entityId) => _db.delete(
         'favorites',
         where: 'user_id = ? AND entity_type = ? AND entity_id = ?',
-        args: [userId, entityType, entityId],
+        whereArgs: [userId, entityType, entityId],
       );
 
   Future<Set<String>> favoriteIds(String userId, String entityType) async {
     final rows = await _db.query('favorites',
-        columns: ['entity_id'], where: 'user_id = ? AND entity_type = ?', args: [userId, entityType]);
+        columns: ['entity_id'], where: 'user_id = ? AND entity_type = ?', whereArgs: [userId, entityType]);
     return rows.map((r) => r['entity_id'] as String).toSet();
   }
 

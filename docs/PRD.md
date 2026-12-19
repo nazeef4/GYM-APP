@@ -60,3 +60,6 @@ Workflows A–H (final acceptance criteria of the master specification) — mirr
 2. Blender-authored GLB assets cannot be generated in this environment; the asset pipeline, manifest schema, and a programmatically generated anatomical stand-in GLB (clearly marked as placeholder content, replaced by Blender output in production) are delivered. Production GLBs come from licensed/Blender sources per `ASSET_PIPELINE.md`.
 3. Flutter toolchain is unavailable in this build sandbox; Dart code + tests are authored to run under CI (`flutter test`), and this is reported honestly in `QA_REPORT.md`.
 4. RevenueCat requires real store products; purchase flows are integration-tested against mocked offerings locally and documented for sandbox verification.
+- **A-015** — Freezed/Drift replaced by hand-written DTOs + sqflite for
+  verifiability without codegen (ADR-0006); behaviorally equivalent, cache
+  isolated for a future Drift migration.
