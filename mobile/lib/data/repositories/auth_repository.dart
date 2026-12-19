@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthState, GoTrueClient, OtpType, Provider as SupabaseOAuthProvider,
+    show AuthState, GoTrueClient, OtpType, OAuthProvider as SupabaseOAuthProvider,
          FunctionsException, SignOutScope, SupabaseClient, User, UserAttributes;
 
 import '../../core/errors.dart';
