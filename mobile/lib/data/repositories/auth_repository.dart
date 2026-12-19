@@ -1,7 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart'
-    show AuthState, GoTrueClient, OtpType, OAuthProvider as SupabaseOAuthProvider,
-         FunctionsException, SignOutScope, SupabaseClient, User, UserAttributes;
+import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
 import '../../core/errors.dart';
 import '../supabase/supabase_service.dart';
@@ -78,8 +76,6 @@ class AuthRepository implements AuthGateway {
         );
       }
       return user;
-    } on AuthException {
-      rethrow;
     } catch (e) {
       throw _mapAuthError(e);
     }
@@ -102,7 +98,7 @@ class AuthRepository implements AuthGateway {
   Future<void> signInWithGoogle() async {
     try {
       await _auth.signInWithOAuth(
-        Provider.google,
+        OAuthProvider.google,
         redirectTo: 'io.flexanatomy://login-callback',
       );
     } catch (e) {
@@ -114,7 +110,7 @@ class AuthRepository implements AuthGateway {
   Future<void> signInWithApple() async {
     try {
       await _auth.signInWithOAuth(
-        SupabaseOAuthProvider.apple,
+        OAuthProvider.apple,
         redirectTo: 'io.flexanatomy://login-callback',
       );
     } catch (e) {
