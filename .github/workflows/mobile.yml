@@ -32,15 +32,10 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$STATUS" != "0" ]; then
-            # single bundled annotation (GitHub caps per-step annotations at 10)
-            {
-              echo "flutter analyze failed (exit $STATUS)."
-              echo "-- error/warning lines --"
-              grep -E "error •|warning •" "$RUNNER_TEMP/analyze.log" | head -50
-              echo "-- log tail --"
-              tail -30 "$RUNNER_TEMP/analyze.log"
-            } > "$RUNNER_TEMP/analyze.err"
-            echo "::error title=flutter analyze failed::$(cat "$RUNNER_TEMP/analyze.err" | tr '\n' ' ' | head -c 7000)"
+            grep -E "error \u2022|warning \u2022" "$RUNNER_TEMP/analyze.log" | head -120 > "$RUNNER_TEMP/analyze.err"
+            echo "-- log tail --" >> "$RUNNER_TEMP/analyze.err"
+            tail -20 "$RUNNER_TEMP/analyze.log" >> "$RUNNER_TEMP/analyze.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=flutter analyze failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/analyze.err"
           fi
           exit $STATUS
       - name: Unit + widget tests
@@ -52,16 +47,14 @@ jobs:
           {
             echo "### flutter test (exit $STATUS)"
             echo '```'
-            tail -c 30000 "$RUNNER_TEMP/test.log"
+            tail -c 60000 "$RUNNER_TEMP/test.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "$STATUS" != "0" ]; then
-            {
-              echo "flutter test failed (exit $STATUS). Failure output:"
-              grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile" "$RUNNER_TEMP/test.log" | head -60
-              tail -40 "$RUNNER_TEMP/test.log"
-            } > "$RUNNER_TEMP/test.err"
-            echo "::error title=flutter test failed::$(head -c 7000 "$RUNNER_TEMP/test.err" | tr '\n' ' ')"
+            grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile|Exception" "$RUNNER_TEMP/test.log" | head -80 > "$RUNNER_TEMP/test.err"
+            echo "-- tail --" >> "$RUNNER_TEMP/test.err"
+            tail -30 "$RUNNER_TEMP/test.log" >> "$RUNNER_TEMP/test.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=flutter test failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/test.err"
           fi
           exit $STATUS
       - name: Ensure bundled WebView assets exist
