@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 
 import '../../core/env.dart';
 import '../../core/errors.dart';
@@ -25,7 +25,18 @@ class ApiClient {
         if (token != null) options.headers['authorization'] = 'Bearer $token';
         handler.next(options);
       },
-      onError: (e, handler) => handler.next(_mapDioError(e)),
+      onError: (e, handler) {
+        final mapped = _mapDioError(e);
+        handler.next(
+          DioException(
+            requestOptions: e.requestOptions,
+            response: e.response,
+            type: e.type,
+            error: mapped,
+            stackTrace: e.stackTrace,
+          ),
+        );
+      },
     ));
   }
 

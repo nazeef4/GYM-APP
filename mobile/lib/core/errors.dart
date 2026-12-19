@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 /// Unified error model. Repositories never leak raw exceptions to the UI;
 /// they throw [AppException] subtypes which map to user-facing messages.
 sealed class AppException implements Exception {
@@ -59,7 +61,9 @@ class UnexpectedException extends AppException {
 /// Maps low-level exceptions to [AppException] at repository boundaries.
 AppException mapException(Object e, {String? context}) {
   if (e is AppException) return e;
-  // DioError classification is done in ApiClient; anything else is unexpected.
+  // ApiClient's interceptor pre-classifies Dio failures into AppException.
+  if (e is DioException && e.error is AppException) return e.error as AppException;
+  // Anything else is unexpected.
   return UnexpectedException(
     'Something went wrong${context != null ? ' while $context' : ''}. Please try again.',
     e,
