@@ -6,6 +6,7 @@ import '../../app/theme/app_theme.dart';
 import '../../core/errors.dart';
 import '../../data/dto/exercise_models.dart';
 import '../../data/dto/user_models.dart';
+import '../../data/dto/workout_models.dart';
 import '../../data/remote/api_client.dart';
 import '../../data/repositories/content_repository.dart';
 import '../../data/repositories/profile_repository.dart';
@@ -317,7 +318,9 @@ class _WeeklyBarChart extends StatelessWidget {
     final days = List.generate(7, (i) {
       final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i));
       final count = entries.where((e) {
-        final d = DateTime(e.workoutDate.year, e.workoutDate.month, e.workoutDate.day);
+        final wd = e.workoutDate;
+        if (wd == null) return false;
+        final d = DateTime(wd.year, wd.month, wd.day);
         return d == day;
       }).length;
       return (day, count);

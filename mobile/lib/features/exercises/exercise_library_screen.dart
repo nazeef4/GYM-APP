@@ -58,7 +58,9 @@ class _ExerciseLibraryScreenState extends ConsumerState<ExerciseLibraryScreen> {
               isLabelVisible: filter.muscleSlugs.isNotEmpty ||
                   filter.equipmentSlugs.isNotEmpty ||
                   filter.difficulties.isNotEmpty,
-              label: '${filter.muscleSlugs.length + filter.equipmentSlugs.length + filter.difficulties.length}',
+              label: Text(
+                '${filter.muscleSlugs.length + filter.equipmentSlugs.length + filter.difficulties.length}',
+              ),
               child: const Icon(Icons.tune),
             ),
             onPressed: () => setState(() => _showFilters = !_showFilters),

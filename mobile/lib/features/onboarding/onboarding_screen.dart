@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/auth_gate.dart';
 import '../../core/errors.dart';
-import '../../data/dto/user_models.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../design/widgets.dart';
 
@@ -13,15 +12,6 @@ const _experienceLevels = [
   ('beginner', 'Beginner', 'New to structured training'),
   ('intermediate', 'Intermediate', 'Training consistently for 6–24 months'),
   ('advanced', 'Advanced', '2+ years of consistent training'),
-];
-
-const _goals = [
-  ('muscle_building', 'Muscle building', Icons.fitness_center),
-  ('weight_management', 'Weight management', Icons.monitor_weight_outlined),
-  ('strength', 'Strength', Icons.armflex_outlined),
-  ('general_fitness', 'General fitness', Icons.favorite_outline),
-  ('endurance', 'Endurance', Icons.directions_run_outlined),
-  ('flexibility', 'Flexibility', Icons.self_improvement_outlined),
 ];
 
 const _equipment = [

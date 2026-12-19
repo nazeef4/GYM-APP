@@ -167,7 +167,7 @@ class AppTextField extends StatelessWidget {
           textInputAction: textInputAction,
           autofillHints: autofillHints,
           onChanged: onChanged,
-          onSubmitted: onSubmitted,
+          onFieldSubmitted: onSubmitted,
           enabled: enabled,
           validator: validator,
           decoration: InputDecoration(

@@ -6,13 +6,13 @@ import '../../app/theme/app_theme.dart';
 import '../../core/analytics.dart';
 import '../../core/errors.dart';
 import '../../data/dto/exercise_models.dart';
+import '../../data/dto/workout_models.dart';
 import '../../data/repositories/content_repository.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../data/repositories/subscription_repository.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../design/states.dart';
 import '../../design/widgets.dart';
-import '../subscriptions/paywall_screen.dart';
 
 /// Full exercise detail: description, muscles, equipment, tutorial content,
 /// favorite toggle, premium gate and CTAs (add to workout / watch 3D).
@@ -210,7 +210,7 @@ class _ExerciseDetailScreenState extends ConsumerState<ExerciseDetailScreen> {
   }
 
   void _addToWorkout(Exercise exercise) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
