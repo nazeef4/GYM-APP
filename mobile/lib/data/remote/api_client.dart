@@ -12,13 +12,11 @@ import '../supabase/supabase_service.dart';
 class ApiClient {
   ApiClient({Dio? dio, SupabaseClient? authClient})
       : _dio = dio ?? Dio(),
-        _auth = authClient ?? SupabaseService.auth {
+        _auth = authClient?.auth ?? SupabaseService.auth {
     _dio.options = BaseOptions(
       baseUrl: '${Env.apiBaseUrl}/v1',
       connectTimeout: const Duration(seconds: 12),
       receiveTimeout: const Duration(seconds: 20),
-      // request size limit — mirrors server-side body cap
-      maxContentLength: 256 * 1024,
       headers: {'content-type': 'application/json'},
     );
     _dio.interceptors.add(InterceptorsWrapper(
