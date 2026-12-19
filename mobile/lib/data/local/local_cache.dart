@@ -98,7 +98,7 @@ class LocalCache {
     final rows = await _db.query('recent_exercises',
         columns: ['exercise_slug'],
         where: 'user_id = ?',
-        args: [userId],
+        whereArgs: [userId],
         orderBy: 'viewed_at DESC',
         limit: limit);
     return rows.map((r) => r['exercise_slug'] as String).toList();
@@ -136,7 +136,7 @@ class LocalCache {
     if (clientUuids.isEmpty) return;
     final batch = _db.batch();
     for (final uuid in clientUuids) {
-      batch.update('offline_sets', {'synced': 1}, where: 'client_uuid = ?', args: [uuid]);
+      batch.update('offline_sets', {'synced': 1}, where: 'client_uuid = ?', whereArgs: [uuid]);
     }
     await batch.commit(noResult: true);
   }
@@ -156,7 +156,7 @@ class LocalCache {
   Future<String?> getCached(String key) async {
     final rows = await _db.query('kv',
         where: 'key = ? AND (expires_at IS NULL OR expires_at > ?)',
-        args: [key, DateTime.now().millisecondsSinceEpoch],
+        whereArgs: [key, DateTime.now().millisecondsSinceEpoch],
         limit: 1);
     if (rows.isEmpty) return null;
     return rows.first['value'] as String;
