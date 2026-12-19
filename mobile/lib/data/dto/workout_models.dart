@@ -151,6 +151,7 @@ class SessionExercise extends Equatable {
     required this.exerciseName,
     required this.sortOrder,
     this.sets = const [],
+    this.restSeconds = 60,
   });
 
   final String id;
@@ -160,6 +161,9 @@ class SessionExercise extends Equatable {
   final int sortOrder;
   final List<SetEntry> sets;
 
+  /// Rest between sets — from the joined exercise row (default 60s).
+  final int restSeconds;
+
   factory SessionExercise.fromJson(Map<String, dynamic> json) {
     final ex = json['exercises'] as Map<String, dynamic>?;
     return SessionExercise(
@@ -168,6 +172,7 @@ class SessionExercise extends Equatable {
       exerciseSlug: ex?['slug'] as String? ?? '',
       exerciseName: ex?['name'] as String? ?? 'Exercise',
       sortOrder: json['sort_order'] as int? ?? 0,
+      restSeconds: (ex?['rest_seconds'] as num?)?.toInt() ?? 60,
       sets: (json['workout_sets'] as List<dynamic>? ?? const [])
           .map((e) => SetEntry.fromJson(e as Map<String, dynamic>))
           .toList()

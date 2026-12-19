@@ -7,6 +7,7 @@ import '../../app/theme/app_theme.dart';
 import '../../core/analytics.dart';
 import '../../core/auth_gate.dart';
 import '../../core/errors.dart';
+import '../../data/dto/user_models.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/profile_repository.dart';
 import '../../data/repositories/subscription_repository.dart';
@@ -202,8 +203,8 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _editProfile(BuildContext context, WidgetRef ref, dynamic p) async {
-    final nameCtrl = TextEditingController(text: p.displayName as String);
+  Future<void> _editProfile(BuildContext context, WidgetRef ref, Profile p) async {
+    final nameCtrl = TextEditingController(text: p.displayName);
     final heightCtrl = TextEditingController(text: '${p.heightCm ?? ''}');
     final weightCtrl = TextEditingController(text: '${p.weightKg ?? ''}');
 
@@ -244,7 +245,7 @@ class ProfileScreen extends ConsumerWidget {
 
     try {
       await ref.read(profileRepositoryProvider).updateProfile(
-            (p as dynamic).copyWith(
+            p.copyWith(
               displayName: nameCtrl.text.trim(),
               heightCm: double.tryParse(heightCtrl.text),
               weightKg: double.tryParse(weightCtrl.text),
@@ -304,7 +305,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _showMeasurements(BuildContext context, WidgetRef ref) async {
-    await showModalBottomSheet(
+    await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
       isScrollControlled: true,

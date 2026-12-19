@@ -6,6 +6,7 @@ import '../../app/theme/app_theme.dart';
 import '../../data/dto/workout_models.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../design/states.dart';
+import '../../design/widgets.dart';
 
 /// Workout history with monthly grouping, volume totals and streaks.
 class WorkoutHistoryScreen extends ConsumerWidget {
@@ -130,7 +131,6 @@ class _SummaryBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final now = DateTime.now();
     final weekStart = now.subtract(const Duration(days: 7));
     final thisWeek = entries.where((e) => e.workoutDate.isAfter(weekStart)).length;

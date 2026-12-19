@@ -161,7 +161,7 @@ class WorkoutRepository {
       final rows = await _db.from('workout_sessions').select('''
             *,
             workout_session_exercises(
-              *, exercises(slug, name), workout_sets(*)
+              *, exercises(slug, name, rest_seconds), workout_sets(*)
             )
           ''').eq('id', sessionId).limit(1);
       if (rows.isEmpty) throw const NotFoundException('Workout not found.');

@@ -35,7 +35,6 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
   double _time = 0;
   double _duration = 1;
   double _speed = 1;
-  String? _view;
 
   @override
   void initState() {
@@ -61,11 +60,9 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
           case ModelLoadedEvent():
             setState(() => _loadingModel = false);
           case FallbackEvent():
+            setState(() => _loadingModel = false);
           case BridgeErrorEvent(:final message, :final code):
-            setState(() {
-              _loadingModel = false;
-              if (code == 'webgl_unavailable') _view = '3d-unavailable';
-            });
+            setState(() => _loadingModel = false);
             if (code == 'model_load_failed') {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(message)),

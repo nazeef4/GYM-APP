@@ -6,7 +6,6 @@ import '../../app/theme/app_theme.dart';
 import '../../core/errors.dart';
 import '../../data/dto/exercise_models.dart';
 import '../../data/dto/workout_models.dart';
-import '../../data/repositories/content_repository.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../design/states.dart';
 import '../../design/widgets.dart';
@@ -25,8 +24,6 @@ class PlanEditorScreen extends ConsumerStatefulWidget {
 class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
   List<PlanExercise> _items = [];
   final _nameController = TextEditingController();
-  String get _name => _nameController.text;
-  set _name(String v) => _nameController.text = v;
   bool _loading = true;
   bool _saving = false;
   String? _error;
