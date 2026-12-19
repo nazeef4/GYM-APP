@@ -14,7 +14,16 @@ const _experienceLevels = [
   ('advanced', 'Advanced', '2+ years of consistent training'),
 ];
 
-const _equipment = [
+const _goalOptions = [
+  ('muscle_building', 'Muscle building', Icons.fitness_center),
+  ('weight_management', 'Weight management', Icons.monitor_weight_outlined),
+  ('strength', 'Strength', Icons.accessibility_new),
+  ('general_fitness', 'General fitness', Icons.favorite_outline),
+  ('endurance', 'Endurance', Icons.directions_run_outlined),
+  ('flexibility', 'Flexibility', Icons.self_improvement_outlined),
+];
+
+const _equipmentOptions = [
   'none',
   'dumbbells',
   'barbell',
@@ -322,7 +331,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            for (final (slug, label, icon) in _goals)
+            for (final (slug, label, icon) in _goalOptions)
               AppChip(
                 label: label,
                 selected: _goals.contains(slug),
@@ -371,7 +380,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.sm,
           children: [
-            for (final slug in _equipment)
+            for (final slug in _equipmentOptions)
               AppChip(
                 label: slug.replaceAll('-', ' '),
                 selected: _equipment.contains(slug),

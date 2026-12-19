@@ -151,64 +151,7 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
 
           // ------------------------------------------- notifications -----
-          prefs.when(
-            loading: () => const Skeleton(height: 160),
-            error: (_, __) => const SizedBox.shrink(),
-            data: (p) => AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Notifications', style: text.titleMedium),
-                  const SizedBox(height: AppSpacing.xs),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Workout reminders'),
-                    value: p.workoutReminders,
-                    onChanged: (v) => ref
-                        .read(notificationPrefsProvider.notifier)
-                        .update((old) => old.copyWith(workoutReminders: v)),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Streak reminders'),
-                    value: p.streakReminders,
-                    onChanged: (v) => ref
-                        .read(notificationPrefsProvider.notifier)
-                        .update((old) => old.copyWith(streakReminders: v)),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Achievements'),
-                    value: p.achievements,
-                    onChanged: (v) => ref
-                        .read(notificationPrefsProvider.notifier)
-                        .update((old) => old.copyWith(achievements: v)),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('New exercise announcements'),
-                    value: p.newExercises,
-                    onChanged: (v) => ref
-                        .read(notificationPrefsProvider.notifier)
-                        .update((old) => old.copyWith(newExercises: v)),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: const Text('Subscription notices'),
-                    value: p.subscription,
-                    onChanged: (v) => ref
-                        .read(notificationPrefsProvider.notifier)
-                        .update((old) => old.copyWith(subscription: v)),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _buildNotifications(prefs, ref, text),
           const SizedBox(height: AppSpacing.lg),
 
           // ------------------------------------------ body measurements --
@@ -499,6 +442,72 @@ class _MeasurementsSheetState extends ConsumerState<_MeasurementsSheet> {
     );
   }
 }
+
+
+  /// Notification preference switches (AsyncValue → null-safe local copy).
+  Widget _buildNotifications(
+    AsyncValue<NotificationPrefs> prefs,
+    WidgetRef ref,
+    TextTheme text,
+  ) {
+    if (prefs.isLoading) return const Skeleton(height: 160);
+    if (prefs.hasError) return const SizedBox.shrink();
+    final p = prefs.valueOrNull ?? const NotificationPrefs();
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Notifications', style: text.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Workout reminders'),
+            value: p.workoutReminders,
+            onChanged: (v) => ref
+                .read(notificationPrefsProvider.notifier)
+                .update((old) => old.copyWith(workoutReminders: v)),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Streak reminders'),
+            value: p.streakReminders,
+            onChanged: (v) => ref
+                .read(notificationPrefsProvider.notifier)
+                .update((old) => old.copyWith(streakReminders: v)),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Achievements'),
+            value: p.achievements,
+            onChanged: (v) => ref
+                .read(notificationPrefsProvider.notifier)
+                .update((old) => old.copyWith(achievements: v)),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('New exercise announcements'),
+            value: p.newExercises,
+            onChanged: (v) => ref
+                .read(notificationPrefsProvider.notifier)
+                .update((old) => old.copyWith(newExercises: v)),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: const Text('Subscription notices'),
+            value: p.subscription,
+            onChanged: (v) => ref
+                .read(notificationPrefsProvider.notifier)
+                .update((old) => old.copyWith(subscription: v)),
+          ),
+        ],
+      ),
+    );
+  }
 
 // --------------------------------------------------------------- providers --
 final notificationPrefsProvider =

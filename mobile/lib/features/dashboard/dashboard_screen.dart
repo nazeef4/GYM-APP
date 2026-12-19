@@ -318,9 +318,11 @@ class _WeeklyBarChart extends StatelessWidget {
     final days = List.generate(7, (i) {
       final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: 6 - i));
       final count = entries.where((e) {
-        final wd = e.workoutDate;
-        if (wd == null) return false;
-        final d = DateTime(wd.year, wd.month, wd.day);
+        final d = DateTime(
+          e.workoutDate.year,
+          e.workoutDate.month,
+          e.workoutDate.day,
+        );
         return d == day;
       }).length;
       return (day, count);
