@@ -161,8 +161,8 @@ sealed class BridgeEvent {
       case 'animationState':
         return AnimationStateEvent(
           state: json['state'] as String? ?? 'idle',
-          time: (json['time'] as num?)?.toDouble() ?? 0,
-          duration: (json['duration'] as num?)?.toDouble() ?? 0,
+          time: _numOrNull(json['time']) ?? 0,
+          duration: _numOrNull(json['duration']) ?? 0,
           clip: json['clip'] as String? ?? '',
         );
       case 'modelLoaded':
@@ -239,4 +239,12 @@ final class BridgeErrorEvent extends BridgeEvent {
 final class FallbackEvent extends BridgeEvent {
   const FallbackEvent({required this.reason}) : super('fallback');
   final String reason;
+}
+
+/// Lenient numeric parse: accepts nums and numeric strings (JS bridge may
+/// deliver either); returns null otherwise.
+double? _numOrNull(Object? v) {
+  if (v is num) return v.toDouble();
+  if (v is String) return double.tryParse(v);
+  return null;
 }

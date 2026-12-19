@@ -90,9 +90,19 @@ Widget _appWith(Widget child, {required AuthGateway repo}) {
   );
 }
 
+
+/// Phone-sized test viewport — the default 800x600 canvas clips the auth
+/// form's lower buttons, which makes taps silently miss (warnIfMissed).
+void _usePhoneViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   group('LoginScreen', () {
     testWidgets('valid credentials navigate to /home', (tester) async {
+      _usePhoneViewport(tester);
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
@@ -108,6 +118,7 @@ void main() {
 
     testWidgets('invalid email is rejected client-side (no network call)',
         (tester) async {
+      _usePhoneViewport(tester);
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
@@ -121,6 +132,7 @@ void main() {
     });
 
     testWidgets('server auth error is surfaced to the user', (tester) async {
+      _usePhoneViewport(tester);
       final repo = FakeAuthRepository(
         loginError: const AuthException(
           'Incorrect email or password.',
@@ -139,6 +151,7 @@ void main() {
     });
 
     testWidgets('guest mode navigates home without credentials', (tester) async {
+      _usePhoneViewport(tester);
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
@@ -150,6 +163,7 @@ void main() {
     });
 
     testWidgets('navigates to register and forgot screens', (tester) async {
+      _usePhoneViewport(tester);
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
