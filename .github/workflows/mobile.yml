@@ -26,7 +26,7 @@ jobs:
           flutter analyze --no-fatal-infos 2>&1 | tee "$RUNNER_TEMP/analyze.log"
           STATUS=${PIPESTATUS[0]}
           # Surface every issue as a check annotation (readable via the API)
-          grep -E " • " "$RUNNER_TEMP/analyze.log" | head -80 | while IFS= read -r line; do
+          grep -E " • |Error:|error:|Failed to analyze|Exception" "$RUNNER_TEMP/analyze.log" | head -100 | while IFS= read -r line; do
             echo "::error title=flutter analyze::${line}"
           done
           {
