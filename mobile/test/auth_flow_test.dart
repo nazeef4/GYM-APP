@@ -103,7 +103,7 @@ void main() {
       await tester.enterText(emailField, 'user@test.dev');
       await tester.ensureVisible(passwordField);
       await tester.enterText(passwordField, 'password123');
-      final signIn = find.text('Sign in');
+      final signIn = find.widgetWithText(FilledButton, 'Sign in');
       await tester.ensureVisible(signIn);
       await tester.tap(signIn);
       await tester.pumpAndSettle();
@@ -125,7 +125,7 @@ void main() {
       await tester.enterText(emailField, 'not-an-email');
       await tester.ensureVisible(passwordField);
       await tester.enterText(passwordField, 'password123');
-      final signIn = find.text('Sign in');
+      final signIn = find.widgetWithText(FilledButton, 'Sign in');
       await tester.ensureVisible(signIn);
       await tester.tap(signIn);
       await tester.pump();
@@ -150,7 +150,7 @@ void main() {
       await tester.enterText(emailField, 'user@test.dev');
       await tester.ensureVisible(passwordField);
       await tester.enterText(passwordField, 'wrong-password');
-      final signIn = find.text('Sign in');
+      final signIn = find.widgetWithText(FilledButton, 'Sign in');
       await tester.ensureVisible(signIn);
       await tester.tap(signIn);
       await tester.pump();
