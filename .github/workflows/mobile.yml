@@ -25,16 +25,20 @@ jobs:
           set +e
           flutter analyze --no-fatal-infos 2>&1 | tee "$RUNNER_TEMP/analyze.log"
           STATUS=${PIPESTATUS[0]}
-          # Surface every issue as a check annotation (readable via the API)
-          grep -E " • |Error:|error:|Failed to analyze|Exception" "$RUNNER_TEMP/analyze.log" | head -100 | while IFS= read -r line; do
-            echo "::error title=flutter analyze::${line}"
-          done
           {
             echo "### flutter analyze (exit $STATUS)"
             echo '```'
-            head -120 "$RUNNER_TEMP/analyze.log"
+            cat "$RUNNER_TEMP/analyze.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            # single bundled annotation (GitHub caps per-step annotations at 10)
+            {
+              echo "flutter analyze failed (exit $STATUS). First diagnostics:"
+              head -c 7000 "$RUNNER_TEMP/analyze.log"
+            } > "$RUNNER_TEMP/analyze.err"
+            echo "::error title=flutter analyze failed::$(cat "$RUNNER_TEMP/analyze.err" | tr '\n' ' ' | head -c 7000)"
+          fi
           exit $STATUS
       - name: Unit + widget tests
         working-directory: mobile
@@ -42,15 +46,20 @@ jobs:
           set +e
           flutter test 2>&1 | tee "$RUNNER_TEMP/test.log"
           STATUS=${PIPESTATUS[0]}
-          grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile error|Exception" "$RUNNER_TEMP/test.log" | head -80 | while IFS= read -r line; do
-            echo "::error title=flutter test::${line}"
-          done
           {
             echo "### flutter test (exit $STATUS)"
             echo '```'
-            tail -150 "$RUNNER_TEMP/test.log"
+            tail -c 30000 "$RUNNER_TEMP/test.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            {
+              echo "flutter test failed (exit $STATUS). Failure output:"
+              grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile" "$RUNNER_TEMP/test.log" | head -60
+              tail -40 "$RUNNER_TEMP/test.log"
+            } > "$RUNNER_TEMP/test.err"
+            echo "::error title=flutter test failed::$(head -c 7000 "$RUNNER_TEMP/test.err" | tr '\n' ' ')"
+          fi
           exit $STATUS
       - name: Ensure bundled WebView assets exist
         run: test -f mobile/assets/web/anatomy/index.html
