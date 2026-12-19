@@ -136,6 +136,7 @@ class AppTextField extends StatelessWidget {
     this.onSubmitted,
     this.prefixIcon,
     this.enabled = true,
+    this.validator,
   });
 
   final String label;
@@ -150,6 +151,7 @@ class AppTextField extends StatelessWidget {
   final ValueChanged<String>? onSubmitted;
   final IconData? prefixIcon;
   final bool enabled;
+  final String? Function(String?)? validator;
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +160,7 @@ class AppTextField extends StatelessWidget {
       children: [
         Text(label, style: Theme.of(context).textTheme.labelLarge),
         const SizedBox(height: AppSpacing.xs),
-        TextField(
+        TextFormField(
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
@@ -167,6 +169,7 @@ class AppTextField extends StatelessWidget {
           onChanged: onChanged,
           onSubmitted: onSubmitted,
           enabled: enabled,
+          validator: validator,
           decoration: InputDecoration(
             hintText: hint,
             errorText: errorText,
@@ -200,7 +203,7 @@ class AppChip extends StatelessWidget {
       label: Text(label),
       selected: selected,
       onSelected: onTap == null ? null : (_) => onTap!(),
-      leading: leading,
+      avatar: leading,
       showCheckmark: false,
       labelStyle: TextStyle(
         color: selected ? Colors.white : scheme.onSurface,

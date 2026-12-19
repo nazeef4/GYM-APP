@@ -71,10 +71,9 @@ class AnatomyController extends Notifier<AnatomyState> {
   }
 
   Future<void> _initScene() async {
-    final catalogAsync = ref.read(anatomyCatalogProvider);
     AnatomyCatalog catalog;
     try {
-      catalog = await catalogAsync.future;
+      catalog = await ref.read(anatomyCatalogProvider.future);
     } on AppException catch (e) {
       state = state.copyWith(error: e.message);
       return;
@@ -153,7 +152,7 @@ class AnatomyController extends Notifier<AnatomyState> {
 
   Future<AnatomyCatalog?> _catalogOrNull() async {
     try {
-      return await ref.read(anatomyCatalogProvider).future;
+      return await ref.read(anatomyCatalogProvider.future);
     } catch (_) {
       return null;
     }

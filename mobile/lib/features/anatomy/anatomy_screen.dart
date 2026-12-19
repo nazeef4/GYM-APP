@@ -5,6 +5,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../app/theme/app_theme.dart';
 import '../../data/dto/anatomy_models.dart';
+import '../../data/repositories/content_repository.dart';
 import '../../data/dto/exercise_models.dart';
 import '../../design/states.dart';
 import '../../design/widgets.dart';

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/errors.dart';
 import '../../data/repositories/auth_repository.dart';
-import '../../design/states.dart';
 import '../../design/widgets.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {

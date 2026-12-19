@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 import 'package:uuid/uuid.dart';
 
 import '../../core/errors.dart';
+import '../dto/exercise_models.dart';
 import '../dto/workout_models.dart';
 import 'content_repository.dart';
 import '../local/local_cache.dart';
