@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/app.dart';
 import '../../app/theme/app_theme.dart';
 import '../../core/analytics.dart';
-import '../../core/auth_gate.dart';
 import '../../core/errors.dart';
 import '../../data/dto/user_models.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -467,7 +466,7 @@ class _MeasurementsSheetState extends ConsumerState<_MeasurementsSheet> {
             value: p.workoutReminders,
             onChanged: (v) => ref
                 .read(notificationPrefsProvider.notifier)
-                .update((old) => old.copyWith(workoutReminders: v)),
+                .apply((old) => old.copyWith(workoutReminders: v)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -476,7 +475,7 @@ class _MeasurementsSheetState extends ConsumerState<_MeasurementsSheet> {
             value: p.streakReminders,
             onChanged: (v) => ref
                 .read(notificationPrefsProvider.notifier)
-                .update((old) => old.copyWith(streakReminders: v)),
+                .apply((old) => old.copyWith(streakReminders: v)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -485,7 +484,7 @@ class _MeasurementsSheetState extends ConsumerState<_MeasurementsSheet> {
             value: p.achievements,
             onChanged: (v) => ref
                 .read(notificationPrefsProvider.notifier)
-                .update((old) => old.copyWith(achievements: v)),
+                .apply((old) => old.copyWith(achievements: v)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -494,7 +493,7 @@ class _MeasurementsSheetState extends ConsumerState<_MeasurementsSheet> {
             value: p.newExercises,
             onChanged: (v) => ref
                 .read(notificationPrefsProvider.notifier)
-                .update((old) => old.copyWith(newExercises: v)),
+                .apply((old) => old.copyWith(newExercises: v)),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -503,7 +502,7 @@ class _MeasurementsSheetState extends ConsumerState<_MeasurementsSheet> {
             value: p.subscription,
             onChanged: (v) => ref
                 .read(notificationPrefsProvider.notifier)
-                .update((old) => old.copyWith(subscription: v)),
+                .apply((old) => old.copyWith(subscription: v)),
           ),
         ],
       ),
@@ -524,7 +523,9 @@ class NotificationPrefsNotifier extends AsyncNotifier<NotificationPrefs> {
     return NotificationPrefs.fromJson(json);
   }
 
-  Future<void> update(NotificationPrefs Function(NotificationPrefs) transform) async {
+  /// Persists a preference change (named to avoid clashing with riverpod's
+  /// built-in AsyncNotifier.update, which has a different signature).
+  Future<void> apply(NotificationPrefs Function(NotificationPrefs) transform) async {
     final current = state.valueOrNull ?? const NotificationPrefs();
     final next = transform(current);
     state = AsyncValue.data(next);

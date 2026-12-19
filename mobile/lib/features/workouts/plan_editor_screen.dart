@@ -67,7 +67,7 @@ class _PlanEditorScreenState extends ConsumerState<PlanEditorScreen> {
     });
     try {
       final repo = ref.read(workoutRepositoryProvider);
-      await repo.renamePlan(widget.planId, name: _name);
+      await repo.renamePlan(widget.planId, name: _nameController.text.trim());
       await repo.replacePlanExercises(widget.planId, _items);
       ref.invalidate(workoutPlansProvider);
       if (mounted) {
