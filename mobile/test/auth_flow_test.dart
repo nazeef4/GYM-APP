@@ -12,14 +12,11 @@ import 'package:supabase_flutter/supabase_flutter.dart'
 /// surfacing without a network (real GoTrue flows are covered by integration
 /// tests against a local Supabase stack).
 class FakeAuthRepository implements AuthGateway {
-  FakeAuthRepository({this.loginError, this.registerError});
+  FakeAuthRepository({this.loginError});
 
   final AppException? loginError;
-  final AppException? registerError;
   String? lastLoginEmail;
   int loginCalls = 0;
-  int registerCalls = 0;
-  int googleCalls = 0;
 
   @override
   Future<void> login({required String email, required String password}) async {
@@ -33,33 +30,28 @@ class FakeAuthRepository implements AuthGateway {
     required String email,
     required String password,
     required String displayName,
-  }) async {
-    registerCalls++;
-    if (registerError != null) throw registerError!;
-  }
-
-  @override
-  Future<void> signInWithGoogle() async {
-    googleCalls++;
-  }
-
-  @override
-  Future<void> signInWithApple() async {}
+  }) async {}
 
   @override
   Future<void> sendPasswordReset(String email) async {}
 
   @override
-  Future<void> resendConfirmation(String email) async {}
+  Future<void> signInWithGoogle() async {}
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signInWithApple() async {}
 
   @override
   Future<void> deleteAccount() async {}
 
   @override
   Future<void> updatePassword(String newPassword) async {}
+
+  @override
+  Future<void> resendConfirmation(String email) async {}
+
+  @override
+  Future<void> signOut() async {}
 
   @override
   void continueAsGuest() {}
@@ -72,6 +64,14 @@ class FakeAuthRepository implements AuthGateway {
 
   @override
   Stream<AuthState> get onAuthStateChange => const Stream.empty();
+}
+
+/// Phone-sized test viewport — the default 800x600 canvas clips the auth
+/// form's lower buttons, which makes taps silently miss (warnIfMissed).
+void _usePhoneViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.reset);
 }
 
 Widget _appWith(Widget child, {required AuthGateway repo}) {
@@ -90,15 +90,6 @@ Widget _appWith(Widget child, {required AuthGateway repo}) {
   );
 }
 
-
-/// Phone-sized test viewport — the default 800x600 canvas clips the auth
-/// form's lower buttons, which makes taps silently miss (warnIfMissed).
-void _usePhoneViewport(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1080, 2340);
-  tester.view.devicePixelRatio = 3.0;
-  addTearDown(tester.view.reset);
-}
-
 void main() {
   group('LoginScreen', () {
     testWidgets('valid credentials navigate to /home', (tester) async {
@@ -106,12 +97,15 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.ensureVisible(find.byType(TextField).first, 'user@test.dev');
-      await tester.enterText(find.byType(TextField).first, 'user@test.dev')
-      await tester.ensureVisible(find.byType(TextField).at(1), 'password123');
-      await tester.enterText(find.byType(TextField).at(1), 'password123')
-      await tester.ensureVisible('Sign in'));
-      await tester.tap(find.text('Sign in'))
+      final emailField = find.byType(TextField).first;
+      final passwordField = find.byType(TextField).at(1);
+      await tester.ensureVisible(emailField);
+      await tester.enterText(emailField, 'user@test.dev');
+      await tester.ensureVisible(passwordField);
+      await tester.enterText(passwordField, 'password123');
+      final signIn = find.text('Sign in');
+      await tester.ensureVisible(signIn);
+      await tester.tap(signIn);
       await tester.pumpAndSettle();
 
       expect(repo.loginCalls, 1);
@@ -125,12 +119,15 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.ensureVisible(find.byType(TextField).first, 'not-an-email');
-      await tester.enterText(find.byType(TextField).first, 'not-an-email')
-      await tester.ensureVisible(find.byType(TextField).at(1), 'password123');
-      await tester.enterText(find.byType(TextField).at(1), 'password123')
-      await tester.ensureVisible('Sign in'));
-      await tester.tap(find.text('Sign in'))
+      final emailField = find.byType(TextField).first;
+      final passwordField = find.byType(TextField).at(1);
+      await tester.ensureVisible(emailField);
+      await tester.enterText(emailField, 'not-an-email');
+      await tester.ensureVisible(passwordField);
+      await tester.enterText(passwordField, 'password123');
+      final signIn = find.text('Sign in');
+      await tester.ensureVisible(signIn);
+      await tester.tap(signIn);
       await tester.pump();
 
       expect(repo.loginCalls, 0);
@@ -147,12 +144,15 @@ void main() {
       );
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.ensureVisible(find.byType(TextField).first, 'user@test.dev');
-      await tester.enterText(find.byType(TextField).first, 'user@test.dev')
-      await tester.ensureVisible(find.byType(TextField).at(1), 'wrong-password');
-      await tester.enterText(find.byType(TextField).at(1), 'wrong-password')
-      await tester.ensureVisible('Sign in'));
-      await tester.tap(find.text('Sign in'))
+      final emailField = find.byType(TextField).first;
+      final passwordField = find.byType(TextField).at(1);
+      await tester.ensureVisible(emailField);
+      await tester.enterText(emailField, 'user@test.dev');
+      await tester.ensureVisible(passwordField);
+      await tester.enterText(passwordField, 'wrong-password');
+      final signIn = find.text('Sign in');
+      await tester.ensureVisible(signIn);
+      await tester.tap(signIn);
       await tester.pump();
 
       expect(find.text('Incorrect email or password.'), findsOneWidget);
@@ -164,8 +164,9 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.ensureVisible('Browse as guest'));
-      await tester.tap(find.text('Browse as guest'))
+      final guest = find.text('Browse as guest');
+      await tester.ensureVisible(guest);
+      await tester.tap(guest);
       await tester.pumpAndSettle();
 
       expect(repo.loginCalls, 0);
@@ -177,15 +178,17 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.ensureVisible('Sign up'));
-      await tester.tap(find.text('Sign up'))
+      final signUp = find.text('Sign up');
+      await tester.ensureVisible(signUp);
+      await tester.tap(signUp);
       await tester.pumpAndSettle();
       expect(find.text('REGISTER'), findsOneWidget);
 
       // back to login via a fresh pump
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
-      await tester.ensureVisible('Forgot password?'));
-      await tester.tap(find.text('Forgot password?'))
+      final forgot = find.text('Forgot password?');
+      await tester.ensureVisible(forgot);
+      await tester.tap(forgot);
       await tester.pumpAndSettle();
       expect(find.text('FORGOT'), findsOneWidget);
     });
