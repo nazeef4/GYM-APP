@@ -106,9 +106,12 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.enterText(find.byType(TextField).first, 'user@test.dev');
-      await tester.enterText(find.byType(TextField).at(1), 'password123');
-      await tester.tap(find.text('Sign in'));
+      await tester.ensureVisible(find.byType(TextField).first, 'user@test.dev');
+      await tester.enterText(find.byType(TextField).first, 'user@test.dev')
+      await tester.ensureVisible(find.byType(TextField).at(1), 'password123');
+      await tester.enterText(find.byType(TextField).at(1), 'password123')
+      await tester.ensureVisible('Sign in'));
+      await tester.tap(find.text('Sign in'))
       await tester.pumpAndSettle();
 
       expect(repo.loginCalls, 1);
@@ -122,9 +125,12 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.enterText(find.byType(TextField).first, 'not-an-email');
-      await tester.enterText(find.byType(TextField).at(1), 'password123');
-      await tester.tap(find.text('Sign in'));
+      await tester.ensureVisible(find.byType(TextField).first, 'not-an-email');
+      await tester.enterText(find.byType(TextField).first, 'not-an-email')
+      await tester.ensureVisible(find.byType(TextField).at(1), 'password123');
+      await tester.enterText(find.byType(TextField).at(1), 'password123')
+      await tester.ensureVisible('Sign in'));
+      await tester.tap(find.text('Sign in'))
       await tester.pump();
 
       expect(repo.loginCalls, 0);
@@ -141,9 +147,12 @@ void main() {
       );
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.enterText(find.byType(TextField).first, 'user@test.dev');
-      await tester.enterText(find.byType(TextField).at(1), 'wrong-password');
-      await tester.tap(find.text('Sign in'));
+      await tester.ensureVisible(find.byType(TextField).first, 'user@test.dev');
+      await tester.enterText(find.byType(TextField).first, 'user@test.dev')
+      await tester.ensureVisible(find.byType(TextField).at(1), 'wrong-password');
+      await tester.enterText(find.byType(TextField).at(1), 'wrong-password')
+      await tester.ensureVisible('Sign in'));
+      await tester.tap(find.text('Sign in'))
       await tester.pump();
 
       expect(find.text('Incorrect email or password.'), findsOneWidget);
@@ -155,7 +164,8 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.tap(find.text('Browse as guest'));
+      await tester.ensureVisible('Browse as guest'));
+      await tester.tap(find.text('Browse as guest'))
       await tester.pumpAndSettle();
 
       expect(repo.loginCalls, 0);
@@ -167,13 +177,15 @@ void main() {
       final repo = FakeAuthRepository();
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
 
-      await tester.tap(find.text('Sign up'));
+      await tester.ensureVisible('Sign up'));
+      await tester.tap(find.text('Sign up'))
       await tester.pumpAndSettle();
       expect(find.text('REGISTER'), findsOneWidget);
 
       // back to login via a fresh pump
       await tester.pumpWidget(_appWith(const LoginScreen(), repo: repo));
-      await tester.tap(find.text('Forgot password?'));
+      await tester.ensureVisible('Forgot password?'));
+      await tester.tap(find.text('Forgot password?'))
       await tester.pumpAndSettle();
       expect(find.text('FORGOT'), findsOneWidget);
     });
