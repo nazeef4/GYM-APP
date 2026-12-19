@@ -173,13 +173,12 @@ class AuthRepository implements AuthGateway {
       // Server-side cascade (GDPR/store account-deletion requirement)
       await _client.functions.invoke('users-delete');
       await signOut();
-    } on FunctionsException catch (e) {
-      throw UnexpectedException(
-        'Account deletion failed (${e.details ?? e.message}). Please contact support.',
-      );
     } catch (e) {
       if (e is AppException) rethrow;
-      throw _mapAuthError(e);
+      throw UnexpectedException(
+        'Account deletion failed (${e.toString().replaceFirst('Exception: ', '')}). '
+        'Please contact support.',
+      );
     }
   }
 

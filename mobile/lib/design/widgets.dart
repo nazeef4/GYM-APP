@@ -24,7 +24,6 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !loading;
     final child = loading
         ? const SizedBox(
             width: 22,

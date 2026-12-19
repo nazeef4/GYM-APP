@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/errors.dart';
 import '../dto/workout_models.dart';
+import 'content_repository.dart';
 import '../local/local_cache.dart';
 import '../supabase/supabase_service.dart';
 
@@ -148,7 +149,7 @@ class WorkoutRepository {
         for (final (i, id) in exerciseIds.indexed)
           {'session_id': sessionId, 'exercise_id': id, 'sort_order': i}
       ]);
-      return fetchSession(sessionId);
+      return await fetchSession(sessionId);
     } catch (e) {
       throw mapException(e, context: 'starting workout');
     }
@@ -249,7 +250,7 @@ class WorkoutRepository {
   /// (Σ reps×weight, warmups excluded) and writes workout_history atomically.
   Future<WorkoutHistoryEntry> completeSession(String sessionId) async {
     try {
-      final res = await _db.rpc('complete_session', params: {'p_session_id': sessionId});
+      final res = await _db.rpc<dynamic>('complete_session', params: {'p_session_id': sessionId});
       final json = res is Map ? Map<String, dynamic>.from(res) : (res as List).first as Map<String, dynamic>;
       return WorkoutHistoryEntry.fromJson(json);
     } catch (e) {

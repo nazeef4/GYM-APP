@@ -68,7 +68,7 @@ class SubscriptionRepository {
   bool isPremiumFrom(SubscriptionStatus status) => status.isPremium;
 
   /// Offerings (monthly + annual) from RevenueCat.
-  Future<Map<String, Offering>> fetchOfferings() async {
+  Future<Map<String, Package>> fetchOfferings() async {
     try {
       final offerings = await Purchases.getOfferings();
       final current = offerings.current;
@@ -85,8 +85,7 @@ class SubscriptionRepository {
   /// Returns true when the premium entitlement is active afterwards.
   Future<bool> purchase(Package package) async {
     try {
-      final result = await Purchases.purchasePackage(package);
-      final info = result.customerInfo;
+      final info = await Purchases.purchasePackage(package);
       final active = info.entitlements.active.containsKey(premiumEntitlement);
       if (active) await fetchStatus(forceRefresh: true);
       return active;

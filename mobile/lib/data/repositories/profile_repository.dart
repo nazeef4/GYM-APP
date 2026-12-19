@@ -107,7 +107,7 @@ class ProfileRepository {
         try {
           return await fetchMeasurements();
         } catch (_) {
-          return <UserMeasurement>[];
+          return <BodyMeasurement>[];
         }
       }(),
       SupabaseService.client

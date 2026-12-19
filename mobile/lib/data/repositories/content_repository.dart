@@ -39,7 +39,7 @@ class ContentRepository {
 
       // group meshes by muscle for the JS manifest
       final byMuscle = <String, List<String>>{};
-      for (final row in meshRows.cast<Map<String, dynamic>()) {
+      for (final row in meshRows.cast<Map<String, dynamic>>()) {
         final id = row['muscle_id'] as String;
         (byMuscle[id] ??= []).add(row['mesh_name'] as String);
       }
@@ -56,7 +56,7 @@ class ContentRepository {
   /// Exercises for a muscle via the versioned RPC (primary ordered first).
   Future<List<Exercise>> fetchMuscleExercises(String muscleId) async {
     try {
-      final rows = await _db.rpc('muscle_exercises', params: {'p_muscle_id': muscleId});
+      final rows = await _db.rpc<dynamic>('muscle_exercises', params: {'p_muscle_id': muscleId});
       return (rows as List<dynamic>)
           .map((r) => Exercise.fromMuscleRpcRow(r as Map<String, dynamic>))
           .toList(growable: false);

@@ -49,7 +49,7 @@ Full policy matrix: `docs/DATABASE_ERD.md` + `supabase/migrations/0001_init.sql`
 
 ## RPCs (Postgres functions)
 
-### `muscle_exercises(p_muscle_slug text) → setof exercises`
+### `muscle_exercises(p_muscle_id uuid) → setof exercises`
 Exercises linked to a muscle (any role), `status='published'`, not deleted,
 ordered by popularity. Returns flat exercise columns (no join arrays).
 Used by the anatomy detail sheet.
