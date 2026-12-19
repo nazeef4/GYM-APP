@@ -96,13 +96,16 @@ void main() {
             title: 'No exercises match',
             message: 'Try again',
             actionLabel: 'Clear',
-            onAction: () {},
+            onAction: () => pressed = true,
           ),
         ),
       ));
       expect(find.text('No exercises match'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Clear'), findsOneWidget);
+      await tester.tap(find.text('Clear'));
+      await tester.pump();
+      expect(pressed, isTrue, reason: 'CTA must invoke onAction');
     });
 
     testWidgets('ErrorState retry invokes callback', (tester) async {

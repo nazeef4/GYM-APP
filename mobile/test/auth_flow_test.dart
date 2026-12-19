@@ -74,7 +74,7 @@ class FakeAuthRepository implements AuthGateway {
   Stream<AuthState> get onAuthStateChange => const Stream.empty();
 }
 
-Widget _appWith(Widget child, {required AuthRepository repo}) {
+Widget _appWith(Widget child, {required AuthGateway repo}) {
   final router = GoRouter(
     initialLocation: '/login',
     routes: [
