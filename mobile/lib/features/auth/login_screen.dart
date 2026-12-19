@@ -189,8 +189,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _loading ? null : _continueAsGuest,
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                // Wrap (not Row): the prompt + button overflow 360dp screens.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: AppSpacing.xs,
                   children: [
                     Text("Don't have an account?", style: text.bodySmall),
                     TextButton(
