@@ -1,0 +1,86 @@
+name: Mobile (Flutter)
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  pull_request:
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Pub get
+        working-directory: mobile
+        run: flutter pub get
+      - name: Static analysis
+        working-directory: mobile
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos 2>&1 | tee "$RUNNER_TEMP/analyze.log"
+          STATUS=${PIPESTATUS[0]}
+          {
+            echo "### flutter analyze (exit $STATUS)"
+            echo '```'
+            cat "$RUNNER_TEMP/analyze.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            grep -E "error •|warning •" "$RUNNER_TEMP/analyze.log" | head -120 > "$RUNNER_TEMP/analyze.err"
+            echo "-- log tail --" >> "$RUNNER_TEMP/analyze.err"
+            tail -20 "$RUNNER_TEMP/analyze.log" >> "$RUNNER_TEMP/analyze.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=flutter analyze failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/analyze.err"
+          fi
+          exit $STATUS
+      - name: Unit + widget tests
+        working-directory: mobile
+        run: |
+          set +e
+          flutter test 2>&1 | tee "$RUNNER_TEMP/test.log"
+          STATUS=${PIPESTATUS[0]}
+          {
+            echo "### flutter test (exit $STATUS)"
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/test.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            grep -E "\[E\]|Some tests failed|Expected:|Actual:|Error:|Failed to load|Compile|Exception|Test failed|test description was|Which:|warnIfMissed|Warning: A call to|EXCEPTION CAUGHT|The following|thrown:" "$RUNNER_TEMP/test.log" | head -250 > "$RUNNER_TEMP/test.err"
+            echo "-- tail --" >> "$RUNNER_TEMP/test.err"
+            tail -160 "$RUNNER_TEMP/test.log" >> "$RUNNER_TEMP/test.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=flutter test failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/test.err"
+          fi
+          exit $STATUS
+      - name: Ensure bundled WebView assets exist
+        run: test -f mobile/assets/web/anatomy/index.html
+
+  android-apk:
+    needs: analyze-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build debug APK
+        working-directory: mobile
+        run: |
+          flutter pub get
+          flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flexanatomy-debug-apk
+          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 7

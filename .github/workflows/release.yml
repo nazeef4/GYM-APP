@@ -1,0 +1,39 @@
+name: Release checklist
+
+# Runs the full matrix before tagging a release. Manual dispatch — the
+# operator confirms store-specific steps (screenshots, metadata) first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 1.0.0)'
+        required: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: DB tests
+        run: |
+          cd tools/db-tests && npm ci && npm test
+      - name: anatomy-3d
+        run: |
+          cd anatomy-3d && npm ci && npx tsc --noEmit && npm test && npm run build
+      - name: Edge logic
+        run: |
+          cd tools/edge-tests && npm ci && npm test
+      - name: Admin
+        run: |
+          cd admin && npm ci && npm test && npm run build
+      - name: Flutter analyze + test
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: |
+          cd mobile && flutter pub get && flutter analyze --no-fatal-infos && flutter test
+      - name: Tag
+        run: |
+          git tag "v${{ inputs.version }}"
+          git push origin "v${{ inputs.version }}"
