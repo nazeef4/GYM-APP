@@ -84,6 +84,15 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-v1
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - name: Generate Android platform scaffolding
         working-directory: mobile
         run: |
@@ -105,8 +114,18 @@ jobs:
           flutter pub get 2>&1 | tee "$RUNNER_TEMP/build.log"
           STATUS=${PIPESTATUS[0]}
           if [ "$STATUS" = "0" ]; then
-            flutter build apk --debug --dart-define-from-file=env/apk.json 2>&1 | tee -a "$RUNNER_TEMP/build.log"
-            STATUS=${PIPESTATUS[0]}
+            # Maven Central occasionally 429s shared runner IPs — retry with backoff.
+            STATUS=1
+            for i in 1 2 3; do
+              echo "--- build attempt $i ---" | tee -a "$RUNNER_TEMP/build.log"
+              flutter build apk --debug --dart-define-from-file=env/apk.json 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+              STATUS=${PIPESTATUS[0]}
+              if [ "$STATUS" = "0" ]; then break; fi
+              if [ "$i" -lt 3 ]; then
+                echo "build failed (attempt $i); backing off 60s" | tee -a "$RUNNER_TEMP/build.log"
+                sleep 60
+              fi
+            done
           fi
           {
             echo "### flutter build apk (exit $STATUS)"
