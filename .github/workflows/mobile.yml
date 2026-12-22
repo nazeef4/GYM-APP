@@ -6,6 +6,16 @@ on:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
   pull_request:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+    inputs:
+      supabase_url:
+        description: 'Supabase URL reachable from the device (emulator: http://10.0.2.2:54321, physical device: http://<your-PC-LAN-IP>:54321)'
+        required: false
+        default: 'http://10.0.2.2:54321'
+      supabase_anon_key:
+        description: 'Local anon key from `supabase status` (default = demo key for the default local JWT secret)'
+        required: false
+        default: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
 
 jobs:
   analyze-and-test:
@@ -62,7 +72,9 @@ jobs:
 
   android-apk:
     needs: analyze-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,13 +86,147 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Build debug APK
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-v1
+          restore-keys: |
+            gradle-${{ runner.os }}-
+      - name: Generate Android platform scaffolding
         working-directory: mobile
         run: |
-          flutter pub get
-          flutter build apk --debug
+          set +e
+          (
+            set -ex
+            # The repo intentionally omits native platform folders; generate the
+            # Android project from the Flutter template, then tune it for dev:
+            # a proper label, cleartext HTTP for local Supabase, and core library
+            # desugaring (required by flutter_local_notifications).
+            flutter create --platforms=android --org com.flexanatomy --project-name flexanatomy .
+            sed -i 's/android:label="[^"]*"/android:label="FlexAnatomy"/' android/app/src/main/AndroidManifest.xml
+            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+            python3 - <<'PY'
+          import pathlib, sys
+          cands = [pathlib.Path('android/app/build.gradle.kts'), pathlib.Path('android/app/build.gradle')]
+          p = next((c for c in cands if c.exists()), None)
+          if p is None:
+              sys.exit('app build file not found')
+          s = p.read_text()
+          if 'oreLibraryDesugaring' in s:
+              print('desugaring already configured')
+              sys.exit(0)
+          if p.suffix == '.kts':
+              prop = '        isCoreLibraryDesugaringEnabled = true'
+              dep = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          else:
+              prop = '        coreLibraryDesugaringEnabled true'
+              dep = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+          if 'compileOptions {' in s:
+              s = s.replace('compileOptions {', 'compileOptions {\n' + prop, 1)
+          elif 'android {' in s:
+              i = s.find('android {') + len('android {')
+              s = s[:i] + '\n    compileOptions {\n' + prop + '\n    }' + s[i:]
+          else:
+              sys.exit('android block not found in ' + str(p))
+          if 'dependencies {' in s:
+              s = s.replace('dependencies {', 'dependencies {\n' + dep, 1)
+          else:
+              s = s.rstrip('\n') + '\n\ndependencies {\n' + dep + '\n}\n'
+          p.write_text(s)
+          print('desugaring patched into', p)
+          PY
+          ) 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
+          STATUS=${PIPESTATUS[0]}
+          {
+            echo "### scaffolding (exit $STATUS)"
+            echo '```'
+            tail -c 40000 "$RUNNER_TEMP/scaffold.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            grep -E "error|Error|not found|Exception|failed|exit " "$RUNNER_TEMP/scaffold.log" | head -40 > "$RUNNER_TEMP/scaffold.err"
+            echo "-- log tail --" >> "$RUNNER_TEMP/scaffold.err"
+            tail -80 "$RUNNER_TEMP/scaffold.log" >> "$RUNNER_TEMP/scaffold.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=scaffolding failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/scaffold.err"
+          fi
+          exit $STATUS
+      - name: Build debug APK
+        working-directory: mobile
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url || 'http://10.0.2.2:54321' }}
+          SUPABASE_ANON_KEY: ${{ inputs.supabase_anon_key || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0' }}
+        run: |
+          set +e
+          mkdir -p env
+          printf '{"SUPABASE_URL":"%s","SUPABASE_ANON_KEY":"%s","REVENUECAT_API_KEY_ANDROID":"","REVENUECAT_API_KEY_IOS":"","ENV_NAME":"dev"}' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > env/apk.json
+          flutter pub get 2>&1 | tee "$RUNNER_TEMP/build.log"
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" = "0" ]; then
+            # Maven Central occasionally 429s shared runner IPs — retry with backoff.
+            STATUS=1
+            for i in 1 2 3; do
+              echo "--- build attempt $i ---" | tee -a "$RUNNER_TEMP/build.log"
+              flutter build apk --debug --split-per-abi --dart-define-from-file=env/apk.json 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+              STATUS=${PIPESTATUS[0]}
+              if [ "$STATUS" = "0" ]; then break; fi
+              if [ "$i" -lt 3 ]; then
+                echo "build failed (attempt $i); backing off 60s" | tee -a "$RUNNER_TEMP/build.log"
+                sleep 60
+              fi
+            done
+          fi
+          {
+            echo "### flutter build apk (exit $STATUS)"
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/build.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            grep -E "What went wrong|FAILURE:|error:|Error:|Exception|Could not" "$RUNNER_TEMP/build.log" | head -40 > "$RUNNER_TEMP/build.err"
+            echo "-- log tail --" >> "$RUNNER_TEMP/build.err"
+            tail -150 "$RUNNER_TEMP/build.log" >> "$RUNNER_TEMP/build.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=apk build failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/build.err"
+          fi
+          exit $STATUS
       - uses: actions/upload-artifact@v4
         with:
           name: flexanatomy-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          path: mobile/build/app/outputs/flutter-apk/*.apk
           retention-days: 7
+      - name: Publish APK to apk-artifacts branch
+        # Artifact downloads redirect to blob storage that some environments
+        # cannot reach; mirroring the APK on a git branch keeps it fetchable
+        # with plain `git fetch` from github.com.
+        run: |
+          set +e
+          LOG="$RUNNER_TEMP/publish.log"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan apk-artifacts 2>&1 | tee "$LOG"
+          S=${PIPESTATUS[0]}
+          if [ "$S" = "0" ]; then
+            git rm -rf --cached . >> "$LOG" 2>&1
+            mkdir -p artifacts
+            cp mobile/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk artifacts/
+            cp mobile/build/app/outputs/flutter-apk/app-x86_64-debug.apk artifacts/
+            git add -f artifacts/*.apk >> "$LOG" 2>&1
+            git commit -m "flexanatomy-debug-apk from run ${GITHUB_RUN_ID}" >> "$LOG" 2>&1
+            S=$?
+          fi
+          if [ "$S" = "0" ]; then
+            git push --force origin apk-artifacts 2>&1 | tee -a "$LOG"
+            S=${PIPESTATUS[0]}
+          fi
+          {
+            echo "### publish apk-artifacts (exit $S)"
+            echo '```'
+            cat "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$S" != "0" ]; then
+            echo "::error title=publish failed::$(tail -c 1500 "$LOG" | tr '\n' ' ')"
+          fi
+          exit $S

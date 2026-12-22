@@ -131,6 +131,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   prefixIcon: Icons.mail_outline,
                   errorText: _fieldError,
                   onChanged: (_) => setState(() => _fieldError = null),
+                  // Client-side gate: a malformed email must never reach the
+                  // network layer (server re-validates as defense in depth).
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t)) {
+                      return 'Enter a valid email address';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
