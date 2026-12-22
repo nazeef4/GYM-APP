@@ -99,10 +99,28 @@ jobs:
           SUPABASE_URL: ${{ inputs.supabase_url || 'http://10.0.2.2:54321' }}
           SUPABASE_ANON_KEY: ${{ inputs.supabase_anon_key || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0' }}
         run: |
+          set +e
           mkdir -p env
           printf '{"SUPABASE_URL":"%s","SUPABASE_ANON_KEY":"%s","REVENUECAT_API_KEY_ANDROID":"","REVENUECAT_API_KEY_IOS":"","ENV_NAME":"dev"}' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > env/apk.json
-          flutter pub get
-          flutter build apk --debug --dart-define-from-file=env/apk.json
+          flutter pub get 2>&1 | tee "$RUNNER_TEMP/build.log"
+          STATUS=${PIPESTATUS[0]}
+          if [ "$STATUS" = "0" ]; then
+            flutter build apk --debug --dart-define-from-file=env/apk.json 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+            STATUS=${PIPESTATUS[0]}
+          fi
+          {
+            echo "### flutter build apk (exit $STATUS)"
+            echo '```'
+            tail -c 60000 "$RUNNER_TEMP/build.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            grep -E "What went wrong|FAILURE:|error:|Error:|Exception|Could not" "$RUNNER_TEMP/build.log" | head -40 > "$RUNNER_TEMP/build.err"
+            echo "-- log tail --" >> "$RUNNER_TEMP/build.err"
+            tail -150 "$RUNNER_TEMP/build.log" >> "$RUNNER_TEMP/build.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=apk build failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/build.err"
+          fi
+          exit $STATUS
       - uses: actions/upload-artifact@v4
         with:
           name: flexanatomy-debug-apk
