@@ -27,6 +27,9 @@ mobile/.dart_tool/
 mobile/build/
 mobile/.flutter-plugins-dependencies
 mobile/pubspec.lock.bak
+mobile/env/*.json
+!mobile/env/*.example.json
+*.apk
 
 # Editors
 .idea/

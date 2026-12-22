@@ -6,6 +6,16 @@ on:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
   pull_request:
     paths: ['mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+    inputs:
+      supabase_url:
+        description: 'Supabase URL reachable from the device (emulator: http://10.0.2.2:54321, physical device: http://<your-PC-LAN-IP>:54321)'
+        required: false
+        default: 'http://10.0.2.2:54321'
+      supabase_anon_key:
+        description: 'Local anon key from `supabase status` (default = demo key for the default local JWT secret)'
+        required: false
+        default: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0'
 
 jobs:
   analyze-and-test:
@@ -62,7 +72,7 @@ jobs:
 
   android-apk:
     needs: analyze-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,11 +84,25 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Build debug APK
+      - name: Generate Android platform scaffolding
         working-directory: mobile
         run: |
+          # The repo intentionally omits native platform folders; generate the
+          # Android project from the Flutter template, then tune it for dev:
+          # a proper label and cleartext HTTP for local-Supabase testing.
+          flutter create --platforms=android --org com.flexanatomy --project-name flexanatomy .
+          sed -i 's/android:label="[^"]*"/android:label="FlexAnatomy"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+      - name: Build debug APK
+        working-directory: mobile
+        env:
+          SUPABASE_URL: ${{ inputs.supabase_url || 'http://10.0.2.2:54321' }}
+          SUPABASE_ANON_KEY: ${{ inputs.supabase_anon_key || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0' }}
+        run: |
+          mkdir -p env
+          printf '{"SUPABASE_URL":"%s","SUPABASE_ANON_KEY":"%s","REVENUECAT_API_KEY_ANDROID":"","REVENUECAT_API_KEY_IOS":"","ENV_NAME":"dev"}' "$SUPABASE_URL" "$SUPABASE_ANON_KEY" > env/apk.json
           flutter pub get
-          flutter build apk --debug
+          flutter build apk --debug --dart-define-from-file=env/apk.json
       - uses: actions/upload-artifact@v4
         with:
           name: flexanatomy-debug-apk
