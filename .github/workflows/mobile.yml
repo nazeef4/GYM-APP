@@ -169,7 +169,7 @@ jobs:
             STATUS=1
             for i in 1 2 3; do
               echo "--- build attempt $i ---" | tee -a "$RUNNER_TEMP/build.log"
-              flutter build apk --debug --dart-define-from-file=env/apk.json 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+              flutter build apk --debug --split-per-abi --dart-define-from-file=env/apk.json 2>&1 | tee -a "$RUNNER_TEMP/build.log"
               STATUS=${PIPESTATUS[0]}
               if [ "$STATUS" = "0" ]; then break; fi
               if [ "$i" -lt 3 ]; then
@@ -194,7 +194,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: flexanatomy-debug-apk
-          path: mobile/build/app/outputs/flutter-apk/app-debug.apk
+          path: mobile/build/app/outputs/flutter-apk/*.apk
           retention-days: 7
       - name: Publish APK to apk-artifacts branch
         # Artifact downloads redirect to blob storage that some environments
@@ -210,8 +210,9 @@ jobs:
           if [ "$S" = "0" ]; then
             git rm -rf --cached . >> "$LOG" 2>&1
             mkdir -p artifacts
-            cp mobile/build/app/outputs/flutter-apk/app-debug.apk artifacts/flexanatomy-debug.apk
-            git add -f artifacts/flexanatomy-debug.apk >> "$LOG" 2>&1
+            cp mobile/build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk artifacts/
+            cp mobile/build/app/outputs/flutter-apk/app-x86_64-debug.apk artifacts/
+            git add -f artifacts/*.apk >> "$LOG" 2>&1
             git commit -m "flexanatomy-debug-apk from run ${GITHUB_RUN_ID}" >> "$LOG" 2>&1
             S=$?
           fi
