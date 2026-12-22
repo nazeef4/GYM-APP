@@ -96,14 +96,17 @@ jobs:
       - name: Generate Android platform scaffolding
         working-directory: mobile
         run: |
-          # The repo intentionally omits native platform folders; generate the
-          # Android project from the Flutter template, then tune it for dev:
-          # a proper label, cleartext HTTP for local Supabase, and core library
-          # desugaring (required by flutter_local_notifications).
-          flutter create --platforms=android --org com.flexanatomy --project-name flexanatomy .
-          sed -i 's/android:label="[^"]*"/android:label="FlexAnatomy"/' android/app/src/main/AndroidManifest.xml
-          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
-          python3 - <<'PY'
+          set +e
+          (
+            set -ex
+            # The repo intentionally omits native platform folders; generate the
+            # Android project from the Flutter template, then tune it for dev:
+            # a proper label, cleartext HTTP for local Supabase, and core library
+            # desugaring (required by flutter_local_notifications).
+            flutter create --platforms=android --org com.flexanatomy --project-name flexanatomy .
+            sed -i 's/android:label="[^"]*"/android:label="FlexAnatomy"/' android/app/src/main/AndroidManifest.xml
+            sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+            python3 - <<'PY'
           import pathlib, sys
           cands = [pathlib.Path('android/app/build.gradle.kts'), pathlib.Path('android/app/build.gradle')]
           p = next((c for c in cands if c.exists()), None)
@@ -113,20 +116,41 @@ jobs:
           if 'oreLibraryDesugaring' in s:
               print('desugaring already configured')
               sys.exit(0)
-          if 'compileOptions {' not in s:
-              sys.exit('compileOptions block not found in ' + str(p))
           if p.suffix == '.kts':
-              s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
-              dep = 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+              prop = '        isCoreLibraryDesugaringEnabled = true'
+              dep = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
           else:
-              s = s.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
-              dep = "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
-          if 'dependencies {' not in s:
-              sys.exit('dependencies block not found')
-          s = s.replace('dependencies {', dep, 1)
+              prop = '        coreLibraryDesugaringEnabled true'
+              dep = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+          if 'compileOptions {' in s:
+              s = s.replace('compileOptions {', 'compileOptions {\n' + prop, 1)
+          elif 'android {' in s:
+              i = s.find('android {') + len('android {')
+              s = s[:i] + '\n    compileOptions {\n' + prop + '\n    }' + s[i:]
+          else:
+              sys.exit('android block not found in ' + str(p))
+          if 'dependencies {' in s:
+              s = s.replace('dependencies {', 'dependencies {\n' + dep, 1)
+          else:
+              s = s.rstrip('\n') + '\n\ndependencies {\n' + dep + '\n}\n'
           p.write_text(s)
           print('desugaring patched into', p)
           PY
+          ) 2>&1 | tee "$RUNNER_TEMP/scaffold.log"
+          STATUS=${PIPESTATUS[0]}
+          {
+            echo "### scaffolding (exit $STATUS)"
+            echo '```'
+            tail -c 40000 "$RUNNER_TEMP/scaffold.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$STATUS" != "0" ]; then
+            grep -E "error|Error|not found|Exception|failed|exit " "$RUNNER_TEMP/scaffold.log" | head -40 > "$RUNNER_TEMP/scaffold.err"
+            echo "-- log tail --" >> "$RUNNER_TEMP/scaffold.err"
+            tail -80 "$RUNNER_TEMP/scaffold.log" >> "$RUNNER_TEMP/scaffold.err"
+            python3 -c 'import sys; d=open(sys.argv[1],encoding="utf-8",errors="replace").read().replace("\n"," "); [print("::error title=scaffolding failed (%d/9)::%s" % (i//3400+1, d[i:i+3400])) for i in range(0,min(len(d),9*3400),3400)]' "$RUNNER_TEMP/scaffold.err"
+          fi
+          exit $STATUS
       - name: Build debug APK
         working-directory: mobile
         env:
