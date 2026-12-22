@@ -98,10 +98,35 @@ jobs:
         run: |
           # The repo intentionally omits native platform folders; generate the
           # Android project from the Flutter template, then tune it for dev:
-          # a proper label and cleartext HTTP for local-Supabase testing.
+          # a proper label, cleartext HTTP for local Supabase, and core library
+          # desugaring (required by flutter_local_notifications).
           flutter create --platforms=android --org com.flexanatomy --project-name flexanatomy .
           sed -i 's/android:label="[^"]*"/android:label="FlexAnatomy"/' android/app/src/main/AndroidManifest.xml
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          import pathlib, sys
+          cands = [pathlib.Path('android/app/build.gradle.kts'), pathlib.Path('android/app/build.gradle')]
+          p = next((c for c in cands if c.exists()), None)
+          if p is None:
+              sys.exit('app build file not found')
+          s = p.read_text()
+          if 'oreLibraryDesugaring' in s:
+              print('desugaring already configured')
+              sys.exit(0)
+          if 'compileOptions {' not in s:
+              sys.exit('compileOptions block not found in ' + str(p))
+          if p.suffix == '.kts':
+              s = s.replace('compileOptions {', 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true', 1)
+              dep = 'dependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+          else:
+              s = s.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
+              dep = "dependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+          if 'dependencies {' not in s:
+              sys.exit('dependencies block not found')
+          s = s.replace('dependencies {', dep, 1)
+          p.write_text(s)
+          print('desugaring patched into', p)
+          PY
       - name: Build debug APK
         working-directory: mobile
         env:
