@@ -73,6 +73,8 @@ jobs:
   android-apk:
     needs: analyze-and-test
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -199,12 +201,31 @@ jobs:
         # cannot reach; mirroring the APK on a git branch keeps it fetchable
         # with plain `git fetch` from github.com.
         run: |
+          set +e
+          LOG="$RUNNER_TEMP/publish.log"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan apk-artifacts
-          git rm -rf --cached . >/dev/null 2>&1 || true
-          mkdir -p artifacts
-          cp mobile/build/app/outputs/flutter-apk/app-debug.apk artifacts/flexanatomy-debug.apk
-          git add -f artifacts/flexanatomy-debug.apk
-          git commit -m "flexanatomy-debug-apk from run ${GITHUB_RUN_ID}"
-          git push --force origin apk-artifacts
+          git checkout --orphan apk-artifacts 2>&1 | tee "$LOG"
+          S=${PIPESTATUS[0]}
+          if [ "$S" = "0" ]; then
+            git rm -rf --cached . >> "$LOG" 2>&1
+            mkdir -p artifacts
+            cp mobile/build/app/outputs/flutter-apk/app-debug.apk artifacts/flexanatomy-debug.apk
+            git add -f artifacts/flexanatomy-debug.apk >> "$LOG" 2>&1
+            git commit -m "flexanatomy-debug-apk from run ${GITHUB_RUN_ID}" >> "$LOG" 2>&1
+            S=$?
+          fi
+          if [ "$S" = "0" ]; then
+            git push --force origin apk-artifacts 2>&1 | tee -a "$LOG"
+            S=${PIPESTATUS[0]}
+          fi
+          {
+            echo "### publish apk-artifacts (exit $S)"
+            echo '```'
+            cat "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$S" != "0" ]; then
+            echo "::error title=publish failed::$(tail -c 1500 "$LOG" | tr '\n' ' ')"
+          fi
+          exit $S
